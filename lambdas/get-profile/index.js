@@ -1,21 +1,36 @@
 const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
+const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
 const { DynamoDBDocumentClient, GetCommand } = require("@aws-sdk/lib-dynamodb");
 
-const dynamo = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+const client = new DynamoDBClient({});
+const documentClient = DynamoDBDocumentClient.from(client);
 
 exports.handler = async (event) => {
+  try {
 
-    const id = event.pathParameters.user_id;
+    const userId = event.pathParameters.user_id;
 
-    const data = await dynamo.send(new GetCommand({
-        TableName: "user-table",
-        Key: {
-            uuid: id
-        }
-    }));
+    const params = {
+      TableName: "user-table",
+      Key: {
+        uuid: userId
+      }
+    };
+
+    const result = await documentClient.send(new GetCommand(params));
 
     return {
-        statusCode: 200,
-        body: JSON.stringify(data.Item)
+      statusCode: 200,
+      body: JSON.stringify(result.Item)
     };
+
+  } catch (error) {
+    return {
+      statusCode: 500,
+      body: JSON.stringify({
+        message: "Error obteniendo usuario",
+        error: error.message
+      })
+    };
+  }
 };
